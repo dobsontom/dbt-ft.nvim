@@ -52,8 +52,8 @@ With [lazy.nvim](https://github.com/folke/lazy.nvim):
 { "dobsontom/dbt-ft.nvim" }
 ```
 
-Don't lazy-load it: it does almost nothing at startup, and it can't load on the `dbt` filetype,
-which only it detects.
+Don't lazy-load it. It does almost nothing at startup, and loaded late it can leave a model as plain
+`sql`, a YAML file without dbt's schemas, or models without their SQL highlighting.
 
 ## Setup
 

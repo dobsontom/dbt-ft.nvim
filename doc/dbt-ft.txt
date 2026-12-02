@@ -29,8 +29,10 @@ Requirements ~
 <
                                                               *dbt-ft-loading*
 Loading ~
-Don't lazy-load dbt-ft.nvim. It does almost nothing at startup, and it can't
-load on the `dbt` filetype, which only it detects.
+Don't lazy-load dbt-ft.nvim. It does almost nothing at startup, and loaded
+late it can leave a model as plain `sql`, a YAML file without dbt's schemas,
+or, once a Jinja file has been open, every model without its SQL
+highlighting.
 
                                                              *g:loaded_dbt_ft*
 Set `vim.g.loaded_dbt_ft = 1` before dbt-ft.nvim loads to turn it off. Its
