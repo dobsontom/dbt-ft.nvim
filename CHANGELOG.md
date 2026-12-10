@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.2](https://github.com/dobsontom/dbt-ft.nvim/compare/v1.4.1...v1.4.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* detect a project whose dbt_project.yml is a symlink on Neovim 0.13 ([4560e31](https://github.com/dobsontom/dbt-ft.nvim/commit/4560e316e46194e47eed1cf5e609e9b4aba541c5))
+
 ## [1.4.1](https://github.com/dobsontom/dbt-ft.nvim/compare/v1.4.0...v1.4.1) (2026-11-23)
 
 
