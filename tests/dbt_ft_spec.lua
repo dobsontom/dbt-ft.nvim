@@ -76,10 +76,16 @@ local function pos(buf, text, token)
   return { row, assert(line:find(token, 1, true), token .. " is not on the line") - 1 }
 end
 
-local function captures(buf, text, token)
+local function captures_at(buf, text, token)
   local at = pos(buf, text, token)
+  -- Neovim 0.13 deprecates get_captures_at_pos() for get_captures(), which
+  -- 0.12 lacks. inspect_pos() calls whichever the running version has.
+  return vim.inspect_pos(buf, at[1] - 1, at[2]).treesitter
+end
+
+local function captures(buf, text, token)
   local names = {}
-  for _, c in ipairs(vim.treesitter.get_captures_at_pos(buf, at[1] - 1, at[2])) do
+  for _, c in ipairs(captures_at(buf, text, token)) do
     names[#names + 1] = c.lang .. ":" .. c.capture
   end
   return names
@@ -92,9 +98,8 @@ end
 
 ---The capture that shows: the last one at the highest priority.
 local function top(buf, text, token)
-  local at = pos(buf, text, token)
   local best, highest = nil, -math.huge
-  for _, c in ipairs(vim.treesitter.get_captures_at_pos(buf, at[1] - 1, at[2])) do
+  for _, c in ipairs(captures_at(buf, text, token)) do
     local priority = tonumber(c.metadata.priority) or 100
     if priority >= highest then
       best, highest = c.lang .. ":" .. c.capture, priority
@@ -111,6 +116,9 @@ local function nvim(lua, ...)
     vim.v.progpath,
     "--clean",
     "--headless",
+    -- Two of these opening one file at once race to create its swap file,
+    -- and the loser fails with E303.
+    "-n",
     "--cmd",
     ("lua vim.o.rtp = %q"):format(vim.o.rtp),
     "-c",
@@ -673,7 +681,7 @@ test("reports healthy, and checks the dbt language server only once it's enabled
     return health(case.setup)
   end, cases)
   for what, case in pairs(cases) do
-    local report = runs[what]:wait().stdout
+    local report = runs[what]:wait().stdout or ""
     assert(report:find(case.line, 1, true), ("%s: no %q in\n%s"):format(what, case.line, report))
     local others = vim.tbl_filter(function(line)
       return not line:find(case.line, 1, true) and (line:find("WARNING", 1, true) or line:find("ERROR", 1, true))
