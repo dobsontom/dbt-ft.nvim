@@ -42,21 +42,22 @@ jobs:
       - name: Install the Tree-sitter CLI
         uses: tree-sitter/setup-action/cli@v2
 
-      # The oldest supported Neovim also lints, so each call must match its
-      # signatures.
+      # The oldest supported Neovim lints, to hold each call to its signatures,
+      # and the current release, to flag what it deprecates. Nightly doesn't,
+      # as its API is still changing.
       - name: Install the tools
-        if: matrix.nvim == 'v0.12.0'
+        if: matrix.nvim != 'nightly'
         run: |
           /home/linuxbrew/.linuxbrew/bin/brew install lua-language-server selene stylua ts_query_ls
           echo /home/linuxbrew/.linuxbrew/bin >>"$GITHUB_PATH"
           npm install --global oxfmt
 
       - name: Format, lint, and test with prek
-        if: matrix.nvim == 'v0.12.0'
+        if: matrix.nvim != 'nightly'
         uses: j178/prek-action@v3.1.2
 
       - name: Run the tests
-        if: matrix.nvim != 'v0.12.0'
+        if: matrix.nvim == 'nightly'
         run: make test
 
   release:
