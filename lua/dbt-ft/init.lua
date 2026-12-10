@@ -37,7 +37,13 @@ end
 ---@return string?
 function M.root(path)
   -- Compiled output holds a directory of that name, so only a file counts.
-  local project = vim.fs.find("dbt_project.yml", { upward = true, type = "file", path = vim.fs.dirname(path) })[1]
+  -- Neovim 0.13 needs `follow` to count a symlink to one.
+  local project = vim.fs.find("dbt_project.yml", {
+    upward = true,
+    type = "file",
+    follow = true,
+    path = vim.fs.dirname(path),
+  })[1]
   return project and vim.fs.dirname(project)
 end
 

@@ -168,6 +168,13 @@ test("detects dbt models, and leaves compiled output and other SQL as sql", func
   end
 end)
 
+test("detects a project whose dbt_project.yml is a symlink", function()
+  local dir = tmpdir()
+  write_files(dir, { ["shared.yml"] = "name: project\n", ["models/orders.sql"] = "select 1\n" })
+  assert(vim.uv.fs_symlink(vim.fs.joinpath(dir, "shared.yml"), vim.fs.joinpath(dir, "dbt_project.yml")))
+  eq(vim.filetype.match({ filename = vim.fs.joinpath(dir, "models/orders.sql") }), "dbt", "filetype")
+end)
+
 test("detects a URL by the path after its scheme, not the current directory", function()
   local project = vim.fs.joinpath(fixtures, "project")
   local previous = vim.fn.chdir(project)
