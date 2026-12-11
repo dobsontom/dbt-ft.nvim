@@ -6,7 +6,7 @@ local renders_nothing = { config = true, log = true, ["return"] = true }
 
 ---@param expression TSNode
 ---@param buf integer
----@return string? name with its package, when the expression is a call
+---@return string? name with its package, when the expression starts with a call
 local function callee(expression, buf)
   return text(expression, buf):match("^([%a_][%w_.]*)%s*%(")
 end
