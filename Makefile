@@ -37,9 +37,5 @@ $(NVIM_TREESITTER):
 # stops an update with nothing to do from rerunning the rule on every make.
 $(PARSER_DIR)/sql.so: $(PARSER_DIR)/dbt.so
 $(PARSER_DIR)/dbt.so: lua/dbt-ft/parser.lua | $(NVIM_TREESITTER)
-	$(DBT_FT_NVIM) --clean --headless --cmd "set rtp^=$(NVIM_TREESITTER),$(CURDIR)" \
-	  -c "lua require('nvim-treesitter').setup({ install_dir = vim.env.DBT_FT_TS_DIR })" \
-	  -c "lua require('nvim-treesitter').install({ 'dbt', 'sql' }):wait(300000)" \
-	  -c "lua require('nvim-treesitter').update('dbt'):wait(300000)" \
-	  -c qa
+	$(DBT_FT_NVIM) --clean --cmd "set rtp^=$(NVIM_TREESITTER),$(CURDIR)" -l scripts/build-parsers.lua
 	touch $@
