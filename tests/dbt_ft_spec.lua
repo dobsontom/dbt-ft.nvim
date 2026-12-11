@@ -312,6 +312,55 @@ test(
   end
 )
 
+test("highlights a name the model defines as its own, even when it's named like a context variable", function()
+  local dir = tmpdir()
+  write_files(dir, {
+    ["dbt_project.yml"] = "name: shadows",
+    ["macros/shadows.sql"] = table.concat({
+      "{% macro execute() %}",
+      "{% set graph = load_graph() %}",
+      "{% set flags, target = 1, 2 %}",
+      "{% for this in steps %}{% endfor %}",
+      "{% for k, invocation_id in items %}{% endfor %}",
+      "{% for k, (p, thread_id) in items %}{% endfor %}",
+      "{% set (a, dbt_version) = 1, 2 %}",
+      "{% from 'helpers' import project_name as run_started_at %}",
+      "{% set adapter %}x{% endset %}",
+      "{% with modules = 1 %}x{% endwith %}",
+      "{% endmacro %}",
+      "{% snapshot builtins %}x{% endsnapshot %}",
+    }, "\n"),
+  })
+  local buf = open(vim.fs.joinpath(dir, "macros/shadows.sql"), true)
+  eq({
+    macro = top(buf, "macro execute", "execute"),
+    set = top(buf, "set graph", "graph"),
+    set_tuple = top(buf, "set flags", "target"),
+    loop = top(buf, "for this", "this"),
+    loop_tuple = top(buf, "for k", "invocation_id"),
+    loop_nested_tuple = top(buf, "(p, thread_id)", "thread_id"),
+    set_parenthesised_tuple = top(buf, "set (a", "dbt_version"),
+    import = top(buf, "import project_name", "project_name"),
+    import_alias = top(buf, "as run_started_at", "run_started_at"),
+    set_block = top(buf, "set adapter", "adapter"),
+    with = top(buf, "with modules", "modules"),
+    snapshot = top(buf, "snapshot builtins", "builtins"),
+  }, {
+    macro = "dbt:function",
+    set = "dbt:variable",
+    set_tuple = "dbt:variable",
+    loop = "dbt:variable",
+    loop_tuple = "dbt:variable",
+    loop_nested_tuple = "dbt:variable",
+    set_parenthesised_tuple = "dbt:variable",
+    import = "dbt:variable",
+    import_alias = "dbt:variable",
+    set_block = "dbt:variable",
+    with = "dbt:variable",
+    snapshot = "dbt:label",
+  }, "top capture")
+end)
+
 test("gives SQL an inline if's first operand", function()
   local buf = open("project/models/completed_orders.sql", true)
   sql_parses(buf, "the whole inline if")

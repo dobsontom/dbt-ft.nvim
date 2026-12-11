@@ -151,7 +151,44 @@
 ; From here on, priority 101 lifts each capture above the colour SQL gives the
 ; text inside {{ }}, and a later pattern wins a tie. First dbt's context
 ; variables, leaving out names also common as locals, such as model and schema.
-((identifier) @variable.builtin
+; Only a name being read is dbt's, and tree-sitter-dbt has no one node for
+; that, as _primary_expression isn't a supertype, so each place a read can sit
+; is listed.
+([
+  (_expression/identifier) @variable.builtin
+  (attribute
+    object: (identifier) @variable.builtin)
+  (subscript
+    value: (identifier) @variable.builtin)
+  (filter_expression
+    value: (identifier) @variable.builtin)
+  (test_expression
+    value: (identifier) @variable.builtin)
+  (conditional_expression
+    consequence: (identifier) @variable.builtin)
+  (conditional_expression
+    condition: (identifier) @variable.builtin)
+  (boolean_operator
+    left: (identifier) @variable.builtin)
+  (boolean_operator
+    right: (identifier) @variable.builtin)
+  (comparison_operator
+    left: (identifier) @variable.builtin)
+  (comparison_operator
+    right: (identifier) @variable.builtin)
+  (binary_operator
+    left: (identifier) @variable.builtin)
+  (binary_operator
+    right: (identifier) @variable.builtin)
+  (not_operator
+    argument: (identifier) @variable.builtin)
+  (unary_operator
+    argument: (identifier) @variable.builtin)
+  (for_statement
+    right: (identifier) @variable.builtin)
+  (for_statement
+    filter: (identifier) @variable.builtin)
+]
   (#any-of? @variable.builtin
     "adapter" "builtins" "dbt_version" "exceptions" "execute" "flags" "graph" "invocation_id"
     "modules" "project_name" "run_started_at" "selected_resources" "target" "this" "thread_id")
