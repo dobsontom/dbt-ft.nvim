@@ -1,3 +1,8 @@
+-- Undoes a config mapping `dbt` to another parser, such as `sql`. It runs here
+-- rather than in plugin/ to catch one made after startup, and before the guard,
+-- which another ftplugin may have set.
+vim.treesitter.language.register("dbt", "dbt")
+
 if vim.b.did_ftplugin then
   return
 end
