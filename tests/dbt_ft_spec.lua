@@ -164,6 +164,9 @@ test("has nvim-treesitter install the dbt parser once a session, or update its o
           calls[#calls + 1] = name .. " " .. lang .. " on " .. vim.fs.basename(vim.api.nvim_buf_get_name(0))
         end
       end
+      vim.notify = function(msg)
+        calls[#calls + 1] = "notify " .. msg:match("^dbt%%-ft%%.nvim: (%%a+)")
+      end
       for _, rel in ipairs({ "plain.sql", "project/models/orders.sql", "project/models/order_payments.sql" }) do
         vim.cmd.edit(vim.fs.joinpath(%q, rel))
       end
@@ -172,11 +175,17 @@ test("has nvim-treesitter install the dbt parser once a session, or update its o
     )
   end
   local empty = tmpdir()
+  local older = tmpdir()
+  write_files(older, {
+    ["parser/dbt.so"] = "",
+    ["parser-info/dbt.revision"] = "0000000000000000000000000000000000000000",
+  })
   local no_parser = ("lua vim.opt.rtp:remove(%q)"):format(vim.env.DBT_FT_TS_DIR)
   local runs = {
     missing = calls(empty, "--cmd", no_parser),
     ["turned off"] = calls(empty, "--cmd", no_parser, "--cmd", "let g:dbt_ft_install_parser = v:false"),
     ["installed by nvim-treesitter"] = calls(vim.env.DBT_FT_TS_DIR),
+    ["installed by nvim-treesitter at another revision"] = calls(older),
     ["installed another way"] = calls(empty),
   }
   eq(
@@ -184,12 +193,13 @@ test("has nvim-treesitter install the dbt parser once a session, or update its o
       return run:wait().stdout
     end, runs),
     {
-      missing = "install dbt on orders.sql",
+      missing = "notify Installing, install dbt on orders.sql",
       ["turned off"] = "",
       ["installed by nvim-treesitter"] = "update dbt on orders.sql",
+      ["installed by nvim-treesitter at another revision"] = "notify Updating, update dbt on orders.sql",
       ["installed another way"] = "",
     },
-    "nvim-treesitter calls after opening a plain SQL file and two models"
+    "Notices and nvim-treesitter calls after opening a plain SQL file and two models"
   )
 end)
 

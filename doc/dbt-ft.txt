@@ -31,9 +31,10 @@ parser with it, so `:TSInstall dbt` and `:TSUpdate` know where to build it
 from. When the first model of a session opens, dbt-ft.nvim has
 nvim-treesitter install `dbt` and `sql` if `dbt` is missing, or update `dbt`
 to the revision dbt-ft.nvim's queries are written for, and `sql` to
-nvim-treesitter's own. Some setups, such as LazyVim, only use a new parser
-once Neovim restarts. `:checkhealth nvim-treesitter` checks what
-nvim-treesitter needs to build one.
+nvim-treesitter's own. Some setups, such as LazyVim, only use a newly
+installed parser once Neovim restarts, and an updated one always needs a
+restart. `:checkhealth nvim-treesitter` checks what nvim-treesitter needs to
+build one.
 
                                                      *g:dbt_ft_install_parser*
 Set `vim.g.dbt_ft_install_parser = false`, or `0`, to install and update the
