@@ -187,6 +187,25 @@ With |matchit|, |%| moves between the tags of a Jinja block:
   `materialization`, `raw`, `snapshot`, `test`, and `with`, and its `end`
   tag.
 
+                                                          *dbt-ft-textobjects*
+Text objects ~
+Jinja blocks have Tree-sitter text objects for nvim-treesitter-textobjects
+and mini.ai's `gen_spec.treesitter()`. nvim-treesitter-textobjects selects
+one with the cursor anywhere in its block, on a tag or in the SQL. mini.ai
+needs the cursor in the part it selects, so on a tag an inner one takes the
+enclosing block's.
+- `@block.outer` and `@block.inner` for a Jinja block. The inner one is
+  everything between the opening and closing tags, as with Vim's |it|.
+- `@function.outer` and `@function.inner` for a `{% macro %}`, `{% test %}`,
+  or `{% materialization %}`.
+- `@loop.outer` and `@loop.inner` for a `{% for %}`. The inner one leaves out
+  an `{% else %}`.
+- `@conditional.outer` for an `{% if %}`, with its `elif` and `else`, and
+  `@conditional.inner` for one branch of it.
+- `@comment.outer` for a Jinja comment.
+
+Neither plugin maps keys to these by itself, so map them as its docs say.
+
                                                                    *dbt-ft-gf*
 Going to a model ~
 |gf| on a `ref()` opens the model it names, with the cursor anywhere in the

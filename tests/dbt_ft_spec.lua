@@ -499,6 +499,35 @@ test("moves from {% for %} to {% endfor %}, past the {% else %} of an if inside"
   eq(vim.api.nvim_win_get_cursor(0)[1], row_of(buf, "{% endfor"), "% from {% for %}")
 end)
 
+test("gives text objects a Jinja block's body, and the whole block", function()
+  local buf = open("project/macros/union_relations.sql")
+  local query = assert(vim.treesitter.query.get("dbt", "textobjects"))
+  local got = {}
+  for _, match in query:iter_matches(vim.treesitter.get_parser(buf):parse()[1]:root(), buf) do
+    for id, nodes in pairs(match) do
+      local sr, sc = nodes[1]:range()
+      local _, _, er, ec = nodes[#nodes]:range()
+      table.insert(got, ("%s %d,%d %d,%d"):format(query.captures[id], sr, sc, er, ec))
+    end
+  end
+  table.sort(got)
+  eq(got, {
+    "block.inner 0,38 11,0",
+    "block.inner 1,35 10,4",
+    "block.inner 3,30 7,8",
+    "block.outer 0,0 11,14",
+    "block.outer 1,4 10,16",
+    "block.outer 3,8 7,19",
+    "conditional.inner 3,30 5,8",
+    "conditional.inner 5,18 7,8",
+    "conditional.outer 3,8 7,19",
+    "function.inner 0,38 11,0",
+    "function.outer 0,0 11,14",
+    "loop.inner 1,35 8,4",
+    "loop.outer 1,4 10,16",
+  }, "text objects")
+end)
+
 test("goes from anywhere in a ref() to its model with gf, through the project's model-paths and packages", function()
   local model = "transform/marts/payments.sql"
   local line = "select * from {{ ref('stg_payments') }} join {{ ref('pkg', 'pkg_orders') }}"
