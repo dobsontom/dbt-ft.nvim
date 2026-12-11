@@ -334,8 +334,5 @@ LIMITATIONS                                               *dbt-ft-limitations*
 - A `fugitive://` buffer's path runs through `.git`, not the work tree, so a
   model in a project below the repository's root isn't `dbt`, and a SQLFluff
   config between the root and the model isn't read.
-- Opening a model parses all of it, so that its SQL folds are there from the
-  start. On a very large model that parse, and the one after each edit, is
-  slower than for plain SQL.
 
  vim:tw=78:ts=8:noet:ft=help:norl:
