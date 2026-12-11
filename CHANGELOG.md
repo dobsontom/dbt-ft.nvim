@@ -1,5 +1,28 @@
 # Changelog
 
+## [2.0.0](https://github.com/dobsontom/dbt-ft.nvim/compare/v1.4.2...v2.0.0) (2026-12-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* parse models with tree-sitter-dbt, and have nvim-treesitter install it
+
+### Features
+
+* add Jinja text objects ([d926292](https://github.com/dobsontom/dbt-ft.nvim/commit/d926292959ccc63bbe374c7ab54f9911b20bad55))
+* parse models with tree-sitter-dbt, and have nvim-treesitter install it ([4b70157](https://github.com/dobsontom/dbt-ft.nvim/commit/4b7015776e9b0c49ebbfd62d7958f953c59289c0))
+
+
+### Bug Fixes
+
+* colour names a model defines as its own, not as dbt's built-ins ([eb1b484](https://github.com/dobsontom/dbt-ft.nvim/commit/eb1b484830810d4948b4348de0469d0904d9f317))
+* give :checkhealth advice that works however the parser was installed ([cc408f4](https://github.com/dobsontom/dbt-ft.nvim/commit/cc408f44362ecb1bcbeff3e8a57e46f451fa1252))
+* give the update notice when the dbt parser has no recorded revision ([4253d08](https://github.com/dobsontom/dbt-ft.nvim/commit/4253d08617dcef886372f7859362d46f74327e1a))
+* parse models with the dbt parser even when a config maps the filetype to another ([1a1f30d](https://github.com/dobsontom/dbt-ft.nvim/commit/1a1f30daa32ad9d8a8a615188a009276da8316f5))
+* say a restart is only sometimes needed after the parser installs ([e519942](https://github.com/dobsontom/dbt-ft.nvim/commit/e519942547516d8e802c58740fb86068ada7ca24))
+* tell users to restart Neovim when the dbt parser updates ([b7baf6c](https://github.com/dobsontom/dbt-ft.nvim/commit/b7baf6c34250df12a586ae0caf3de6333fdfd8fd))
+* warn when a model has no dbt parser and nvim-treesitter can't install one ([49c42d5](https://github.com/dobsontom/dbt-ft.nvim/commit/49c42d5796e781166f275ac7a9c23fe279a51815))
+
 ## [1.4.2](https://github.com/dobsontom/dbt-ft.nvim/compare/v1.4.1...v1.4.2) (2026-12-10)
 
 
