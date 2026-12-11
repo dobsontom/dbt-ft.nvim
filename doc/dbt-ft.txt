@@ -31,10 +31,10 @@ parser with it, so `:TSInstall dbt` and `:TSUpdate` know where to build it
 from. When the first model of a session opens, dbt-ft.nvim has
 nvim-treesitter install `dbt` and `sql` if `dbt` is missing, or update `dbt`
 to the revision dbt-ft.nvim's queries are written for, and `sql` to
-nvim-treesitter's own. Some setups, such as LazyVim, only use a newly
-installed parser once Neovim restarts, and an updated one always needs a
-restart. `:checkhealth nvim-treesitter` checks what nvim-treesitter needs to
-build one.
+nvim-treesitter's own. Models already open start Tree-sitter once a new
+parser installs, but an updated one needs a restart, as Neovim never reloads
+a parser a session has loaded. `:checkhealth nvim-treesitter` checks what
+nvim-treesitter needs to build one.
 
                                                      *g:dbt_ft_install_parser*
 Set `vim.g.dbt_ft_install_parser = false`, or `0`, to install and update the
@@ -56,15 +56,10 @@ on the 'runtimepath'.
 
                                                            *dbt-ft-treesitter*
 Starting Tree-sitter ~
-LazyVim starts Tree-sitter for `dbt` buffers by itself. If your config starts
-it for a list of filetypes, add `dbt` to the list: >lua
-    vim.api.nvim_create_autocmd("FileType", {
-      pattern = { "dbt", "sql" },
-      callback = function() pcall(vim.treesitter.start) end,
-    })
-<
-Without Tree-sitter a `dbt` buffer uses SQL's regex syntax, with Jinja's tags
-on top.
+dbt-ft.nvim starts Tree-sitter on a model when the `dbt` parser loads, as
+Neovim does for Lua and Markdown. Until then, or if a `FileType` autocmd for
+`dbt` calls `vim.treesitter.stop()`, a model uses SQL's regex syntax, with
+Jinja's tags on top.
 
 Checking ~
 Run `:checkhealth dbt-ft` to check the setup (see |dbt-ft-health|).
