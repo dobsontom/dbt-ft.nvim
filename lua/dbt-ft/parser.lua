@@ -20,6 +20,12 @@ function M.ensure()
   local ok, ts = pcall(require, "nvim-treesitter")
   -- Its archived master branch has no get_installed, install, or update.
   if not ok or not ts.get_installed then
+    if not vim.treesitter.language.add("dbt") then
+      vim.notify(
+        "dbt-ft.nvim: Can't load the dbt parser, so models aren't highlighted. See :help dbt-ft-parser-install.",
+        vim.log.levels.WARN
+      )
+    end
     return
   end
   if vim.list_contains(ts.get_installed("parsers"), "dbt") then

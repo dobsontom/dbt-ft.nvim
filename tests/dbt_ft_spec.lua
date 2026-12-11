@@ -181,12 +181,15 @@ test("has nvim-treesitter install the dbt parser once a session, or update its o
     ["parser-info/dbt.revision"] = "0000000000000000000000000000000000000000",
   })
   local no_parser = ("lua vim.opt.rtp:remove(%q)"):format(vim.env.DBT_FT_TS_DIR)
+  local master = "lua require('nvim-treesitter').get_installed = nil"
   local runs = {
     missing = calls(empty, "--cmd", no_parser),
+    ["missing, on nvim-treesitter master"] = calls(empty, "--cmd", no_parser, "--cmd", master),
     ["turned off"] = calls(empty, "--cmd", no_parser, "--cmd", "let g:dbt_ft_install_parser = v:false"),
     ["installed by nvim-treesitter"] = calls(vim.env.DBT_FT_TS_DIR),
     ["installed by nvim-treesitter at another revision"] = calls(older),
     ["installed another way"] = calls(empty),
+    ["installed, on nvim-treesitter master"] = calls(empty, "--cmd", master),
   }
   eq(
     vim.tbl_map(function(run)
@@ -194,10 +197,12 @@ test("has nvim-treesitter install the dbt parser once a session, or update its o
     end, runs),
     {
       missing = "notify Installing, install dbt on orders.sql",
+      ["missing, on nvim-treesitter master"] = "notify Can",
       ["turned off"] = "",
       ["installed by nvim-treesitter"] = "update dbt on orders.sql",
       ["installed by nvim-treesitter at another revision"] = "notify Updating, update dbt on orders.sql",
       ["installed another way"] = "",
+      ["installed, on nvim-treesitter master"] = "",
     },
     "Notices and nvim-treesitter calls after opening a plain SQL file and two models"
   )
