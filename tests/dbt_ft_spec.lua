@@ -203,6 +203,16 @@ test("has nvim-treesitter install the dbt parser once a session, or update its o
   )
 end)
 
+test("parses models with the dbt parser, even after a config maps the filetype to sql", function()
+  local model = vim.fs.joinpath(fixtures, "project/models/orders.sql")
+  local run = nvim(
+    ("vim.treesitter.language.register('sql', 'dbt') vim.cmd.edit(%q) io.write(vim.treesitter.get_parser(0):lang())"):format(
+      model
+    )
+  )
+  eq(run:wait().stdout, "dbt", "parser")
+end)
+
 test("detects dbt models, and leaves compiled output and other SQL as sql", function()
   for rel, ft in pairs({
     ["plain.sql"] = "sql",
