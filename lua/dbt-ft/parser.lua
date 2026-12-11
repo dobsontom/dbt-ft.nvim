@@ -24,7 +24,10 @@ function M.ensure()
   elseif not vim.treesitter.language.add("dbt") then
     ts.install("dbt")
     -- Not :edit, as LazyVim only looks for new parsers after its own installs.
-    vim.notify("dbt-ft.nvim: installing the dbt parser, which models use once Neovim restarts")
+    vim.notify(
+      "dbt-ft.nvim: Installing the dbt parser. If models aren't highlighted once it's installed, restart Neovim.",
+      vim.log.levels.INFO
+    )
   end
 end
 

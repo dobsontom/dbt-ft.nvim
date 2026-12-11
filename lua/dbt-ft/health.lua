@@ -23,7 +23,7 @@ local function check_treesitter()
     else
       health.error(
         ("`dbt` %s query doesn't load: %s"):format(name, err),
-        "The `dbt` parser isn't the revision these queries are for, see :help dbt-ft-parser-install"
+        "Update the parser with :TSUpdate dbt, then restart Neovim. See :help dbt-ft-parser-install"
       )
     end
   end
