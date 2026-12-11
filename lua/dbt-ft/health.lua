@@ -16,7 +16,7 @@ local function check_treesitter()
     return
   end
 
-  for _, name in ipairs({ "context", "folds", "highlights", "indents", "injections" }) do
+  for _, name in ipairs({ "context", "folds", "highlights", "indents", "injections", "textobjects" }) do
     local ok, err = pcall(vim.treesitter.query.get, "dbt", name)
     if ok then
       health.ok(("`dbt` %s query loads"):format(name))
