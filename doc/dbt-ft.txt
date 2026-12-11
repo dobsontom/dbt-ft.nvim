@@ -7,15 +7,15 @@
 INTRODUCTION                                                    *dbt-ft-intro*
 
 dbt-ft.nvim gives dbt models their own `dbt` filetype. Tree-sitter parses a
-model as Jinja, and the SQL between the tags goes to the SQL parser, so
-highlighting, folding, and indenting understand both languages. A `dbt`
-buffer also gets what Neovim gives a `sql` buffer, such as SQL's 'comments'
-and indenting. With yaml-language-server, a project's YAML gets dbt's schemas
-even when the project's directory doesn't have `dbt` in its name (see
-|dbt-ft-yaml|).
+model with tree-sitter-dbt, a Jinja grammar that knows dbt's own blocks, and
+the SQL between the tags goes to the SQL parser, so highlighting, folding,
+and indenting understand both languages. A `dbt` buffer also gets what Neovim
+gives a `sql` buffer, such as SQL's 'comments' and indenting. With
+yaml-language-server, a project's YAML gets dbt's schemas even when the
+project's directory doesn't have `dbt` in its name (see |dbt-ft-yaml|).
 
-There are no commands and no setup function. Three global variables change
-what it does (see |dbt-ft-options|).
+There are no commands and no setup function. Global variables change what it
+does (see |dbt-ft-options|).
 
 ==============================================================================
 SETUP                                                           *dbt-ft-setup*
@@ -23,21 +23,34 @@ SETUP                                                           *dbt-ft-setup*
                                                          *dbt-ft-requirements*
 Requirements ~
 - Neovim 0.12 or later.
-- The `jinja`, `jinja_inline`, and `sql` Tree-sitter parsers, for example from
-  nvim-treesitter: >vim
-    :TSInstall jinja jinja_inline sql
-<
+- The `dbt` and `sql` Tree-sitter parsers.
+
+                                                       *dbt-ft-parser-install*
+With the `main` branch of nvim-treesitter, dbt-ft.nvim registers the `dbt`
+parser with it, so `:TSInstall dbt` and `:TSUpdate` know where to build it
+from. When the first model of a session opens, dbt-ft.nvim has
+nvim-treesitter install `dbt` and `sql` if `dbt` is missing, or update `dbt`
+to the revision dbt-ft.nvim's queries are written for, and `sql` to
+nvim-treesitter's own. A new parser is used once Neovim restarts.
+`:checkhealth nvim-treesitter` checks what nvim-treesitter needs to build one.
+
+                                                     *g:dbt_ft_install_parser*
+Set `vim.g.dbt_ft_install_parser = false`, or `0`, to install and update the
+parser yourself. A `dbt` parser on the 'runtimepath' that nvim-treesitter
+didn't install is left alone either way. Build it from
+https://github.com/sirh3e/tree-sitter-dbt at the revision in
+`lua/dbt-ft/parser.lua`.
+
                                                               *dbt-ft-loading*
 Loading ~
 Don't lazy-load dbt-ft.nvim. It does almost nothing at startup, and loaded
-late it can leave a model as plain `sql`, a YAML file without dbt's schemas,
-or, once a Jinja file has been open, every model without its SQL
-highlighting.
+late it can leave a model as plain `sql`, or a YAML file without dbt's
+schemas.
 
                                                              *g:loaded_dbt_ft*
 Set `vim.g.loaded_dbt_ft = 1` before dbt-ft.nvim loads to turn it off. Its
-additions to the `jinja` queries, such as folds for Jinja blocks, still apply
-to Jinja buffers, as Neovim loads every query on the 'runtimepath'.
+queries still apply to a buffer parsed as `dbt`, as Neovim loads every query
+on the 'runtimepath'.
 
                                                            *dbt-ft-treesitter*
 Starting Tree-sitter ~
@@ -45,7 +58,7 @@ LazyVim starts Tree-sitter for `dbt` buffers by itself. If your config starts
 it for a list of filetypes, add `dbt` to the list: >lua
     vim.api.nvim_create_autocmd("FileType", {
       pattern = { "dbt", "sql" },
-      callback = function() vim.treesitter.start() end,
+      callback = function() pcall(vim.treesitter.start) end,
     })
 <
 Without Tree-sitter a `dbt` buffer uses SQL's regex syntax, with Jinja's tags
@@ -57,6 +70,7 @@ Run `:checkhealth dbt-ft` to check the setup (see |dbt-ft-health|).
 ==============================================================================
 OPTIONS                                                       *dbt-ft-options*
 
+|g:dbt_ft_install_parser|  Installing and updating the `dbt` parser.
 |g:dbt_ft_yaml_schemas|    dbt's schemas for a project's YAML.
 |g:dbt_recommended_style|  The indent and 'textwidth' of `dbt` buffers.
 |g:loaded_dbt_ft|          Turning dbt-ft.nvim off.
@@ -82,9 +96,8 @@ BEHAVIOUR                                                   *dbt-ft-behaviour*
 
                                                               *dbt-ft-parsing*
 Parsing ~
-The `dbt` filetype uses the `jinja` parser. The text between Jinja tags, and
-the expression inside each `{{ }}`, go to the SQL parser as one document,
-changed in these ways so that it parses:
+The text between Jinja tags, and the expression inside each `{{ }}`, go to
+the SQL parser as one document, changed in these ways so that it parses:
 - A call goes as just its name, without its package, since its arguments are
   Jinja, which SQL can't parse. `from {{ ref('orders') }} where` reaches SQL
   as `from ref where`, and the name keeps Jinja's colour.
@@ -103,7 +116,8 @@ changed in these ways so that it parses:
 dbt's own functions and context variables, such as `ref`, `config`, `this`,
 and `target`, are highlighted as `@function.builtin` and `@variable.builtin`.
 
-Other Jinja filetypes get neither.
+A buffer parsed as `dbt` gets all of this whatever its 'filetype', such as a
+picker's preview of a model.
 
                                                               *dbt-ft-folding*
 Folding ~
@@ -120,6 +134,11 @@ Jinja tags included. Without it, SQL's regex indenting applies, as for `sql`
 buffers. dbt-ft.nvim doesn't set it. To do that: >lua
     vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
 <
+                                                              *dbt-ft-context*
+Context ~
+With nvim-treesitter-context, the Jinja blocks around the cursor, such as
+`{% if %}` and `{% for %}`, stay at the top of the window, and so does a
+macro's signature, all its lines.
 
                                               *dbt-ft-style* *dbt-ft-sqlfluff*
 Style ~
@@ -284,26 +303,20 @@ With LuaSnip: >lua
 ==============================================================================
 HEALTH                                                         *dbt-ft-health*
 
-`:checkhealth dbt-ft` reports whether Neovim is new enough, the `dbt`
-filetype uses the `jinja` parser, the three parsers are installed, and
-dbt-ft.nvim's `jinja` queries load. Once the `dbt` language server is
-enabled, it also checks that the server's config lists the `dbt` filetype
-and, where its `cmd` is a program followed by `lsp`, that the program has
-that command.
+`:checkhealth dbt-ft` reports whether Neovim is new enough, the `dbt` and
+`sql` parsers are installed, and dbt-ft.nvim's `dbt` queries load. Once the
+`dbt` language server is enabled, it also checks that the server's config
+lists the `dbt` filetype and, where its `cmd` is a program followed by `lsp`,
+that the program has that command.
 
 ==============================================================================
 LIMITATIONS                                               *dbt-ft-limitations*
 
-- The Jinja parser doesn't know dbt's own `snapshot`, `test`, and
-  `materialization` blocks, so those show parse errors.
 - A `fugitive://` buffer's path runs through `.git`, not the work tree, so a
   model in a project below the repository's root isn't `dbt`, and a SQLFluff
   config between the root and the model isn't read.
-- A picker preview that starts Tree-sitter without setting 'filetype' to
-  `dbt`, such as snacks.nvim's, shows a model's Jinja highlighted but not
-  its SQL, since only `dbt` buffers get the SQL.
 - Opening a model parses all of it, so that its SQL folds are there from the
   start. On a very large model that parse, and the one after each edit, is
-  slower than for plain SQL, mostly in the Jinja parser.
+  slower than for plain SQL.
 
  vim:tw=78:ts=8:noet:ft=help:norl:

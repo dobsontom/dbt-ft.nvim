@@ -4,7 +4,8 @@ A Jinja-aware filetype for [dbt](https://www.getdbt.com/) models in Neovim.
 
 Neovim opens dbt models as plain SQL, so the SQL parser trips over every `{{ ref() }}` and none of
 the Jinja is highlighted. dbt-ft.nvim gives models their own `dbt` filetype, which Tree-sitter
-parses as Jinja with the SQL between the tags handed to the SQL parser. Highlighting, folding, and
+parses with [tree-sitter-dbt](https://github.com/sirh3e/tree-sitter-dbt), a Jinja grammar that knows
+dbt's own blocks, with the SQL between the tags handed to the SQL parser. Highlighting, folding, and
 indenting then understand both languages, and a `dbt` buffer still gets what Neovim gives a `sql`
 buffer.
 
@@ -20,6 +21,8 @@ There are no commands and no setup function.
 - dbt's functions and context variables, such as `ref`, `config`, `this`, and `target`, highlight as
   built-ins, so they stand out from your own macros.
 - With Tree-sitter folding and indenting on, Jinja blocks fold, and SQL keeps its folds and indents.
+- With [nvim-treesitter-context](https://github.com/nvim-treesitter/nvim-treesitter-context), the
+  macro and Jinja blocks around the cursor stay in view.
 - The indent and `'textwidth'` follow the project's SQLFluff config, with dbt Labs' four spaces
   where it sets no indent. A project's EditorConfig overrides both.
 - `gc` uses `{# #}` on a line that starts with a Jinja tag, indented or not, and `--` elsewhere.
@@ -34,9 +37,10 @@ See [`:help dbt-ft`](doc/dbt-ft.txt) for details and limitations.
 ## Requirements
 
 - Neovim 0.12 or later.
-- The `jinja`, `jinja_inline`, and `sql` Tree-sitter parsers, for example from
-  [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) with
-  `:TSInstall jinja jinja_inline sql`.
+- The `dbt` and `sql` Tree-sitter parsers. With the `main` branch of
+  [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter), dbt-ft.nvim installs them
+  when the first model opens, and keeps `dbt` at the revision its queries are written for. See
+  [`:help dbt-ft-parser-install`](doc/dbt-ft.txt) to install them yourself.
 
 ## Installation
 
@@ -53,7 +57,7 @@ With [lazy.nvim](https://github.com/folke/lazy.nvim):
 ```
 
 Don't lazy-load it. It does almost nothing at startup, and loaded late it can leave a model as plain
-`sql`, a YAML file without dbt's schemas, or models without their SQL highlighting.
+`sql`, or a YAML file without dbt's schemas.
 
 ## Setup
 
@@ -64,7 +68,7 @@ filetypes, add `dbt` to the list:
 vim.api.nvim_create_autocmd("FileType", {
   pattern = { "dbt", "sql" },
   callback = function()
-    vim.treesitter.start()
+    pcall(vim.treesitter.start)
   end,
 })
 ```
@@ -95,6 +99,7 @@ configs for `vim.pack` and LazyVim, see
 
 | Option                        | Set it to            | To                                                      |
 | ----------------------------- | -------------------- | ------------------------------------------------------- |
+| `vim.g.dbt_ft_install_parser` | `false` or `0`       | install and update the `dbt` parser yourself            |
 | `vim.g.dbt_ft_yaml_schemas`   | `false` or `0`       | leave yaml-language-server's schema mappings alone      |
 | `vim.g.dbt_recommended_style` | `false` or `0`       | keep your own indent and `'textwidth'` in `dbt` buffers |
 | `vim.g.loaded_dbt_ft`         | `1`, before it loads | turn dbt-ft.nvim off                                    |

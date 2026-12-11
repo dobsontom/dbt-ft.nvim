@@ -3,39 +3,27 @@ local M = {}
 local health = vim.health
 
 local function check_treesitter()
-  if vim.treesitter.language.get_lang("dbt") == "jinja" then
-    health.ok("The `dbt` filetype uses the `jinja` parser")
-  else
-    health.error(
-      "The `dbt` filetype isn't mapped to the `jinja` parser",
-      "Check that dbt-ft.nvim's `plugin/` is loaded"
-    )
-  end
-
   local found = {}
-  for _, lang in ipairs({ "jinja", "jinja_inline", "sql" }) do
+  for _, lang in ipairs({ "dbt", "sql" }) do
     found[lang] = vim.treesitter.language.add(lang)
     if found[lang] then
       health.ok(("`%s` parser found"):format(lang))
     else
-      health.error(
-        ("`%s` parser not found"):format(lang),
-        ("Install it, for example with `:TSInstall %s`"):format(lang)
-      )
+      health.error(("`%s` parser not found"):format(lang), "See :help dbt-ft-parser-install")
     end
   end
-  if not found.jinja then
+  if not found.dbt then
     return
   end
 
-  for _, name in ipairs({ "folds", "highlights", "indents", "injections" }) do
-    local ok, err = pcall(vim.treesitter.query.get, "jinja", name)
+  for _, name in ipairs({ "context", "folds", "highlights", "indents", "injections" }) do
+    local ok, err = pcall(vim.treesitter.query.get, "dbt", name)
     if ok then
-      health.ok(("`jinja` %s query loads"):format(name))
+      health.ok(("`dbt` %s query loads"):format(name))
     else
       health.error(
-        ("`jinja` %s query doesn't load: %s"):format(name, err),
-        "Update dbt-ft.nvim and the `jinja` parser together"
+        ("`dbt` %s query doesn't load: %s"):format(name, err),
+        "The `dbt` parser isn't the revision these queries are for, see :help dbt-ft-parser-install"
       )
     end
   end
