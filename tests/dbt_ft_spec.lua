@@ -50,15 +50,11 @@ local function write_files(dir, files)
   end
 end
 
-local function open(path, with_treesitter)
+local function open(path)
   vim.cmd("silent! %bwipeout!")
   local whole = vim.fn.isabsolutepath(path) == 1 or path:find("://", 1, true)
   vim.cmd.edit(vim.fn.fnameescape(whole and path or vim.fs.joinpath(fixtures, path)))
-  local buf = vim.api.nvim_get_current_buf()
-  if with_treesitter then
-    vim.treesitter.start(buf)
-  end
-  return buf
+  return vim.api.nvim_get_current_buf()
 end
 
 local function row_of(buf, text)
@@ -153,6 +149,8 @@ test("turns off with vim.g.loaded_dbt_ft, but still injects SQL into any buffer 
   )
 end)
 
+local no_parser = ("lua vim.opt.rtp:remove(%q)"):format(vim.env.DBT_FT_TS_DIR)
+
 test("has nvim-treesitter install the dbt parser once a session, or update its own, unless turned off", function()
   local function calls(install_dir, ...)
     return nvim(
@@ -162,6 +160,7 @@ test("has nvim-treesitter install the dbt parser once a session, or update its o
       for _, name in ipairs({ "install", "update" }) do
         ts[name] = function(lang)
           calls[#calls + 1] = name .. " " .. lang .. " on " .. vim.fs.basename(vim.api.nvim_buf_get_name(0))
+          return { await = function() end }
         end
       end
       vim.notify = function(msg)
@@ -180,7 +179,6 @@ test("has nvim-treesitter install the dbt parser once a session, or update its o
     ["parser/dbt.so"] = "",
     ["parser-info/dbt.revision"] = "0000000000000000000000000000000000000000",
   })
-  local no_parser = ("lua vim.opt.rtp:remove(%q)"):format(vim.env.DBT_FT_TS_DIR)
   local master = "lua require('nvim-treesitter').get_installed = nil"
   local runs = {
     missing = calls(empty, "--cmd", no_parser),
@@ -205,6 +203,55 @@ test("has nvim-treesitter install the dbt parser once a session, or update its o
       ["installed, on nvim-treesitter master"] = "",
     },
     "Notices and nvim-treesitter calls after opening a plain SQL file and two models"
+  )
+end)
+
+test(
+  "uses SQL's regex syntax with Jinja's tags until the dbt parser installs, then Tree-sitter and its folds",
+  function()
+    local run = nvim(
+      ([[local ts = require("nvim-treesitter")
+    ts.setup({ install_dir = vim.fn.tempname() })
+    local installed
+    ts.install = function()
+      return { await = function(_, callback) installed = callback end }
+    end
+    vim.o.foldmethod = "expr"
+    vim.o.foldexpr = "v:lua.vim.treesitter.foldexpr()"
+    vim.cmd.edit(%q)
+    local function state()
+      return {
+        treesitter = vim.treesitter.highlighter.active[vim.api.nvim_get_current_buf()] ~= nil,
+        syntax_at_braces = vim.fn.synIDattr(vim.fn.synID(vim.fn.search("{{ config(", "n"), 1, 1), "name"),
+        folded = vim.fn.foldlevel(vim.fn.search("select order_id, status", "n")) > 0,
+      }
+    end
+    local before = state()
+    vim.opt.rtp:prepend(%q)
+    if installed then installed() end
+    vim.wait(2000, function() return state().folded end, 20)
+    io.write(vim.json.encode({ before = before, after = state() }))]]):format(
+        vim.fs.joinpath(fixtures, "project", "models", "orders.sql"),
+        vim.env.DBT_FT_TS_DIR
+      ),
+      "--cmd",
+      no_parser
+    )
+    eq(vim.json.decode(run:wait().stdout), {
+      before = { treesitter = false, syntax_at_braces = "dbtJinjaExpression", folded = false },
+      after = { treesitter = true, syntax_at_braces = "", folded = true },
+    }, "orders.sql before and after the install")
+  end
+)
+
+test("starts Tree-sitter on a model, and stops it if the filetype changes", function()
+  local buf = open("project/models/orders.sql")
+  local on_model = vim.treesitter.highlighter.active[buf] ~= nil
+  vim.bo[buf].filetype = "sql"
+  eq(
+    { on_model, vim.treesitter.highlighter.active[buf] ~= nil },
+    { true, false },
+    "Tree-sitter on the model, then as sql"
   )
 end)
 
@@ -279,7 +326,7 @@ test("keeps models dbt while dbtpal is loaded, and leaves other SQL and setups w
 end)
 
 test("injects SQL into dbt buffers, {{ }} expressions included", function()
-  local buf = open("project/models/orders.sql", true)
+  local buf = open("project/models/orders.sql")
   has_capture(buf, "where order_id", "where", "sql:keyword")
   has_capture(buf, ">= {{ threshold", "threshold", "sql:variable.member")
 end)
@@ -291,7 +338,7 @@ local function sql_parses(buf, what)
 end
 
 test("gives SQL only a call's name, which keeps Jinja's colour", function()
-  local buf = open("project/models/order_payments.sql", true)
+  local buf = open("project/models/order_payments.sql")
   sql_parses(buf, "a call's arguments or package")
   eq(top(buf, "generate_surrogate_key", "generate_surrogate_key"), "dbt:function.call", "capture above SQL's")
 end)
@@ -299,7 +346,7 @@ end)
 test(
   "highlights dbt's functions and context variables as built-ins, and members and methods named like them as theirs",
   function()
-    local buf = open("project/models/order_payments.sql", true)
+    local buf = open("project/models/order_payments.sql")
     eq({
       ref = top(buf, "{{ ref(", "ref"),
       project_macro = top(buf, "order_statuses()", "order_statuses"),
@@ -335,7 +382,7 @@ test("highlights a name the model defines as its own, even when it's named like 
       "{% snapshot builtins %}x{% endsnapshot %}",
     }, "\n"),
   })
-  local buf = open(vim.fs.joinpath(dir, "macros/shadows.sql"), true)
+  local buf = open(vim.fs.joinpath(dir, "macros/shadows.sql"))
   eq({
     macro = top(buf, "macro execute", "execute"),
     set = top(buf, "set graph", "graph"),
@@ -366,49 +413,43 @@ test("highlights a name the model defines as its own, even when it's named like 
 end)
 
 test("gives SQL an inline if's first operand", function()
-  local buf = open("project/models/completed_orders.sql", true)
+  local buf = open("project/models/completed_orders.sql")
   sql_parses(buf, "the whole inline if")
   has_capture(buf, "where status", "'completed'", "sql:string")
 end)
 
 test("gives SQL an if's first branch, and parses its other branches on their own", function()
-  local buf = open("project/models/order_updates.sql", true)
+  local buf = open("project/models/order_updates.sql")
   local at = pos(buf, "select order_id", "select")
   local main =
     assert(vim.treesitter.get_parser(buf):children().sql:tree_for_range({ at[1] - 1, at[2], at[1] - 1, at[2] }))
   assert(not main:root():has_error(), "the else branch reached the model's SQL: " .. main:root():sexpr())
   eq(require("nvim-treesitter.indent").get_indent(row_of(buf, "refunded as (")), 0, "the CTE between else branches")
-  has_capture(open("project/macros/grant_select.sql", true), "select 1", "select", "sql:keyword")
+  has_capture(open("project/macros/grant_select.sql"), "select 1", "select", "sql:keyword")
 end)
 
 test("keeps calls that render nothing out of the SQL", function()
-  local buf = open("project/models/orders.sql", true)
+  local buf = open("project/models/orders.sql")
   for _, name in ipairs(captures(buf, "config(", "materialized")) do
     assert(not vim.startswith(name, "sql:"), "config() reached SQL as " .. name)
   end
-  sql_parses(open("project/macros/order_statuses.sql", true), "exceptions.warn(), log(), or return()")
+  sql_parses(open("project/macros/order_statuses.sql"), "exceptions.warn(), log(), or return()")
 end)
 
 test("keeps a loop's separators out of the SQL, but not its keywords", function()
-  sql_parses(open("project/models/payment_methods.sql", true), "a separator")
-  local buf = open("project/macros/union_relations.sql", true)
+  sql_parses(open("project/models/payment_methods.sql"), "a separator")
+  local buf = open("project/macros/union_relations.sql")
   has_capture(buf, "union all", "union", "sql:keyword.operator")
 end)
 
 test("highlights Jinja tags and comments", function()
-  local buf = open("project/models/orders.sql", true)
+  local buf = open("project/models/orders.sql")
   has_capture(buf, "{{ config(", "{{", "dbt:keyword.directive")
   has_capture(buf, "{#", "orders below", "dbt:comment")
 end)
 
-test("falls back to SQL's regex syntax with Jinja's tags", function()
-  local buf = open("project/models/orders.sql")
-  eq(vim.b[buf].current_syntax, "dbt", "syntax")
-  eq(vim.fn.synIDattr(vim.fn.synID(row_of(buf, "{{ config("), 1, 1), "name"), "dbtJinjaExpression", "syntax at {{")
-end)
-
 test("folds Jinja blocks and SQL statements", function()
-  local buf = open("project/models/orders.sql", true)
+  local buf = open("project/models/orders.sql")
   for _, text in ipairs({ "select order_id, status", "{% if target.name" }) do
     local fold = vim.treesitter.foldexpr(row_of(buf, text))
     assert(vim.startswith(fold, ">"), ("no fold starts at %q: %s"):format(text, fold))
@@ -416,7 +457,7 @@ test("folds Jinja blocks and SQL statements", function()
 end)
 
 test("has its SQL folds as soon as a model opens", function()
-  local buf = open("project/models/orders.sql", true)
+  local buf = open("project/models/orders.sql")
   vim.wo.foldexpr = "v:lua.vim.treesitter.foldexpr()"
   vim.wo.foldmethod = "expr"
   local row = row_of(buf, "select order_id, status")
@@ -428,7 +469,7 @@ test("has its SQL folds as soon as a model opens", function()
 end)
 
 test("indents dbt buffers by SQL's rules", function()
-  local buf = open("project/models/orders.sql", true)
+  local buf = open("project/models/orders.sql")
   eq(require("nvim-treesitter.indent").get_indent(row_of(buf, "select order_id, status")), 4, "select inside the CTE")
 end)
 
@@ -530,7 +571,7 @@ test("comments a line starting with a Jinja tag as Jinja, indented or not, and S
     ["{% if target.name"] = "    {# {% if target.name == 'dev' %} #}",
     ["where order_id"] = "    -- where order_id >= {{ threshold }}",
   }) do
-    local buf = open("project/models/orders.sql", true)
+    local buf = open("project/models/orders.sql")
     vim.api.nvim_win_set_cursor(0, { row_of(buf, text), 0 })
     vim.cmd("normal gcc")
     eq(vim.api.nvim_get_current_line(), commented, "gcc on " .. text)

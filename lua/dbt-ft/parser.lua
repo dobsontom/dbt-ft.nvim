@@ -37,12 +37,21 @@ function M.ensure()
     ts.update("dbt")
   -- One installed some other way is left to whatever installed it.
   elseif not vim.treesitter.language.add("dbt") then
-    -- Not :edit, as LazyVim only looks for new parsers after its own installs.
-    vim.notify(
-      "dbt-ft.nvim: Installing the dbt parser. If models aren't highlighted once it's installed, restart Neovim.",
-      vim.log.levels.INFO
-    )
-    ts.install("dbt")
+    vim.notify("dbt-ft.nvim: Installing the dbt parser.", vim.log.levels.INFO)
+    ts.install("dbt"):await(vim.schedule_wrap(function()
+      for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+        if vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].filetype == "dbt" then
+          -- Re-firing FileType has the ftplugin start Tree-sitter, and makes
+          -- Neovim drop the fold state it kept from before the parser existed.
+          vim.bo[buf].filetype = "dbt"
+          for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+            if vim.wo[win].foldmethod == "expr" then
+              vim.fn.win_execute(win, "normal! zx")
+            end
+          end
+        end
+      end
+    end))
   end
 end
 

@@ -65,17 +65,7 @@ Don't lazy-load it. It does almost nothing at startup, and loaded late it can le
 
 ## Setup
 
-LazyVim starts Tree-sitter for `dbt` buffers by itself. If your config starts it for a list of
-filetypes, add `dbt` to the list:
-
-```lua
-vim.api.nvim_create_autocmd("FileType", {
-  pattern = { "dbt", "sql" },
-  callback = function()
-    pcall(vim.treesitter.start)
-  end,
-})
-```
+dbt-ft.nvim starts Tree-sitter on models itself, so highlighting needs no setup.
 
 Language servers, formatters, and linters set up for `sql` don't run on `dbt` buffers, which keeps
 the ones that can't read Jinja off your models. Add `dbt` to those that can. See

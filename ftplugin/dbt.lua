@@ -68,10 +68,12 @@ if root then
   vim.b.undo_ftplugin = (vim.b.undo_ftplugin or "") .. "\n setl pa< sua< inex<"
 end
 
--- Tree-sitter folds only hear of changes to the root `dbt` tree, so the SQL
--- has to be parsed before they are first computed, or the model opens with
--- its Jinja folds alone.
 local parser = vim.treesitter.get_parser(0, nil, { error = false })
 if parser then
+  vim.treesitter.start()
+  vim.b.undo_ftplugin = (vim.b.undo_ftplugin or "") .. "\n call v:lua.vim.treesitter.stop()"
+  -- Tree-sitter folds only hear of changes to the root `dbt` tree, so the SQL
+  -- has to be parsed before they are first computed, or the model opens with
+  -- its Jinja folds alone.
   parser:parse(true)
 end
