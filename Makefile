@@ -36,6 +36,6 @@ $(NVIM_TREESITTER):
 # and the update rebuilds it only when parser.lua's pin has moved. The touch
 # stops an update with nothing to do from rerunning the rule on every make.
 $(PARSER_DIR)/sql.so: $(PARSER_DIR)/dbt.so
-$(PARSER_DIR)/dbt.so: lua/dbt-ft/parser.lua | $(NVIM_TREESITTER)
+$(PARSER_DIR)/dbt.so: lua/dbt-ft/parser.lua scripts/build-parsers.lua | $(NVIM_TREESITTER)
 	$(DBT_FT_NVIM) --clean --cmd "set rtp^=$(NVIM_TREESITTER),$(CURDIR)" -l scripts/build-parsers.lua
 	touch $@
