@@ -3,7 +3,7 @@ DBT_FT_NVIM ?= nvim
 export NVIM_TREESITTER ?= $(CURDIR)/.tests/nvim-treesitter
 export DBT_FT_TS_DIR ?= $(CURDIR)/.tests/site
 PARSER_DIR := $(DBT_FT_TS_DIR)/parser
-PARSERS := $(addprefix $(PARSER_DIR)/,jinja.so jinja_inline.so sql.so)
+PARSERS := $(addprefix $(PARSER_DIR)/,dbt.so sql.so)
 
 .PHONY: format lint test
 .DEFAULT_GOAL := test
@@ -31,12 +31,15 @@ test $(PARSERS): export XDG_STATE_HOME := $(CURDIR)/.tests/state
 $(NVIM_TREESITTER):
 	git clone --quiet --depth 1 https://github.com/nvim-treesitter/nvim-treesitter $@
 
-# One install builds all three, so the other two hang off jinja.so and make -j
-# runs it once. Forced, as nvim-treesitter treats a language with queries as
-# installed.
-$(PARSER_DIR)/jinja_inline.so $(PARSER_DIR)/sql.so: $(PARSER_DIR)/jinja.so
-$(PARSER_DIR)/jinja.so: | $(NVIM_TREESITTER)
-	$(DBT_FT_NVIM) --clean --headless --cmd "set rtp^=$(NVIM_TREESITTER)" \
+# One install builds both, so sql.so hangs off dbt.so and make -j runs it once.
+# The repository goes on the 'runtimepath' so plugin/ registers the dbt parser,
+# and the update rebuilds it only when parser.lua's pin has moved. The touch
+# stops an update with nothing to do from rerunning the rule on every make.
+$(PARSER_DIR)/sql.so: $(PARSER_DIR)/dbt.so
+$(PARSER_DIR)/dbt.so: lua/dbt-ft/parser.lua | $(NVIM_TREESITTER)
+	$(DBT_FT_NVIM) --clean --headless --cmd "set rtp^=$(NVIM_TREESITTER),$(CURDIR)" \
 	  -c "lua require('nvim-treesitter').setup({ install_dir = vim.env.DBT_FT_TS_DIR })" \
-	  -c "lua require('nvim-treesitter').install({ 'jinja', 'jinja_inline', 'sql' }, { force = true }):wait(300000)" \
+	  -c "lua require('nvim-treesitter').install({ 'dbt', 'sql' }):wait(300000)" \
+	  -c "lua require('nvim-treesitter').update('dbt'):wait(300000)" \
 	  -c qa
+	touch $@

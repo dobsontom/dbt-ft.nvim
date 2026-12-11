@@ -13,13 +13,9 @@ own='{
     }
   },
   "valid_predicates": {
-    "dbt": {
-      "parameters": [],
-      "description": "matches in dbt buffers only"
-    },
     "dbt-sql": {
       "parameters": [{ "type": "capture", "arity": "required" }],
-      "description": "matches Jinja that renders SQL, in dbt buffers only"
+      "description": "matches Jinja that renders SQL"
     }
   }
 }'

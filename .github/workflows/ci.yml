@@ -5,8 +5,8 @@ on:
   push:
     branches: [main]
   schedule:
-    # Weekly, so a new Jinja or SQL grammar that breaks the queries fails here
-    # before users hit it.
+    # Weekly, so a new SQL grammar or nvim-treesitter that breaks the queries or
+    # the parser install fails here before users hit it.
     - cron: '0 6 * * 1'
   workflow_dispatch:
 

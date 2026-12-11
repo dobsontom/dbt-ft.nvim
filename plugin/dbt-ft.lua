@@ -1,22 +1,8 @@
--- Every Jinja filetype shares the `jinja` queries, so the predicates below keep
--- dbt-ft.nvim's additions to dbt buffers.
-local function in_dbt(source)
-  -- Not vim.bo, which takes over twice as long, and this runs for every match.
-  return type(source) == "number" and vim.api.nvim_get_option_value("filetype", { buf = source }) == "dbt"
-end
-
--- A predicate rather than a directive so that in other Jinja buffers a match
--- stops here, before any text is read.
 vim.treesitter.query.add_predicate("dbt-sql?", function(match, _, source, pred)
-  if not in_dbt(source) then
+  if type(source) ~= "number" then
     return false
   end
-  ---@cast source integer
   return require("dbt-ft.injection").renders_sql(match[pred[2]][1], source)
-end, { force = true })
-
-vim.treesitter.query.add_predicate("dbt?", function(_, _, source)
-  return in_dbt(source)
 end, { force = true })
 
 vim.treesitter.query.add_directive("dbt-sql-range!", function(match, _, source, pred, metadata)
@@ -29,7 +15,7 @@ vim.treesitter.query.add_directive("dbt-sql-range!", function(match, _, source, 
   end
 end, { force = true })
 
--- Below the handlers, which the `jinja` queries call even with the plugin off.
+-- Below the handlers, which the `dbt` queries call even with the plugin off.
 -- Only the user sets the flag: this file and ftdetect/ are both safe to run
 -- twice, so neither needs a load guard, and if either set it, the other would
 -- read it as turned off.
@@ -53,7 +39,26 @@ vim.api.nvim_create_autocmd("FileType", {
   end,
 })
 
-vim.treesitter.language.register("jinja", "dbt")
+local parser = vim.api.nvim_create_augroup("dbt-ft.parser", {})
+
+vim.api.nvim_create_autocmd("User", {
+  group = parser,
+  pattern = "TSUpdate",
+  callback = function()
+    require("dbt-ft.parser").register()
+  end,
+})
+
+vim.api.nvim_create_autocmd("FileType", {
+  group = parser,
+  pattern = "dbt",
+  once = true,
+  callback = function()
+    if require("dbt-ft").enabled("dbt_ft_install_parser") then
+      require("dbt-ft.parser").ensure()
+    end
+  end,
+})
 
 vim.api.nvim_create_autocmd("LspAttach", {
   group = vim.api.nvim_create_augroup("dbt-ft.yaml", {}),

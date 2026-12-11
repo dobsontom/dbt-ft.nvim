@@ -129,29 +129,67 @@ local function nvim(lua, ...)
   })
 end
 
-test("turns off with vim.g.loaded_dbt_ft, but keeps Jinja templates parsing and highlighting", function()
+test("turns off with vim.g.loaded_dbt_ft, but still injects SQL into any buffer parsed as dbt", function()
   local model = vim.fs.joinpath(fixtures, "project", "models", "orders.sql")
-  local template = vim.fs.joinpath(fixtures, "template.jinja")
   local function state(...)
     return nvim(
       ([[vim.cmd.edit(%q)
+      local parser = vim.treesitter.get_parser(0, "dbt")
+      parser:parse(true)
       io.write(vim.json.encode({
-        vim.filetype.match({ filename = %q }),
-        vim.treesitter.language.get_lang("dbt"),
+        vim.bo.filetype,
         vim.fn.exists("#dbt-ft.yaml#LspAttach"),
-        (pcall(function()
-          local tree = vim.treesitter.get_parser():parse(true)[1]
-          for _ in vim.treesitter.query.get("jinja", "highlights"):iter_captures(tree:root(), 0) do end
-        end)),
-      }))]]):format(template, model),
+        vim.fn.exists("#dbt-ft.parser#User"),
+        parser:children().sql ~= nil,
+      }))]]):format(model),
       ...
     )
   end
   local off, on = state("--cmd", "let g:loaded_dbt_ft = 1"), state()
   eq(
     { off = off:wait().stdout, on = on:wait().stdout },
-    { off = '["sql","dbt",0,true]', on = '["dbt","jinja",1,true]' },
-    "filetype, parser, YAML hook, and a template's parse and highlights"
+    { off = '["sql",0,0,true]', on = '["dbt",1,1,true]' },
+    "filetype, YAML and parser hooks, and SQL injected into the model parsed as dbt"
+  )
+end)
+
+test("has nvim-treesitter install the dbt parser once a session, or update its own, unless turned off", function()
+  local function calls(install_dir, ...)
+    return nvim(
+      ([[local ts = require("nvim-treesitter")
+      ts.setup({ install_dir = %q })
+      local calls = {}
+      for _, name in ipairs({ "install", "update" }) do
+        ts[name] = function(lang)
+          calls[#calls + 1] = name .. " " .. lang .. " on " .. vim.fs.basename(vim.api.nvim_buf_get_name(0))
+        end
+      end
+      for _, rel in ipairs({ "plain.sql", "project/models/orders.sql", "project/models/order_payments.sql" }) do
+        vim.cmd.edit(vim.fs.joinpath(%q, rel))
+      end
+      io.write(table.concat(calls, ", "))]]):format(install_dir, fixtures),
+      ...
+    )
+  end
+  local empty = tmpdir()
+  local no_parser = ("lua vim.opt.rtp:remove(%q)"):format(vim.env.DBT_FT_TS_DIR)
+  local runs = {
+    missing = calls(empty, "--cmd", no_parser),
+    ["turned off"] = calls(empty, "--cmd", no_parser, "--cmd", "let g:dbt_ft_install_parser = v:false"),
+    ["installed by nvim-treesitter"] = calls(vim.env.DBT_FT_TS_DIR),
+    ["installed another way"] = calls(empty),
+  }
+  eq(
+    vim.tbl_map(function(run)
+      return run:wait().stdout
+    end, runs),
+    {
+      missing = "install dbt on orders.sql",
+      ["turned off"] = "",
+      ["installed by nvim-treesitter"] = "update dbt on orders.sql",
+      ["installed another way"] = "",
+    },
+    "nvim-treesitter calls after opening a plain SQL file and two models"
   )
 end)
 
@@ -217,27 +255,9 @@ end)
 
 test("injects SQL into dbt buffers, {{ }} expressions included", function()
   local buf = open("project/models/orders.sql", true)
-  local parser = assert(vim.treesitter.get_parser(buf))
-  eq(parser:lang(), "jinja", "parser")
-  assert(parser:children().sql, "no SQL injection")
+  assert(assert(vim.treesitter.get_parser(buf)):children().sql, "no SQL injection")
   has_capture(buf, "where order_id", "where", "sql:keyword")
   has_capture(buf, ">= {{ threshold", "threshold", "sql:variable.member")
-end)
-
-test("injects no SQL into other Jinja templates", function()
-  local function injected(rel)
-    local buf = open(rel)
-    local parser = assert(vim.treesitter.get_parser(buf))
-    -- Nothing parses a template as it opens, so without this it has no SQL
-    -- child either way.
-    parser:parse(true)
-    return { vim.bo[buf].filetype, parser:children().sql ~= nil }
-  end
-  eq(
-    { model = injected("project/models/orders.sql"), template = injected("template.jinja") },
-    { model = { "dbt", true }, template = { "jinja", false } },
-    "filetype and SQL injection"
-  )
 end)
 
 local function sql_parses(buf, what)
@@ -249,31 +269,28 @@ end
 test("gives SQL only a call's name, which keeps Jinja's colour", function()
   local buf = open("project/models/order_payments.sql", true)
   sql_parses(buf, "a call's arguments or package")
-  eq(top(buf, "generate_surrogate_key", "generate_surrogate_key"), "jinja:function.call", "capture above SQL's")
+  eq(top(buf, "generate_surrogate_key", "generate_surrogate_key"), "dbt:function.call", "capture above SQL's")
 end)
 
-test("highlights dbt's functions and context variables as built-ins, in dbt buffers only", function()
-  local got = {}
-  local buf = open("project/models/order_payments.sql", true)
-  got.model = {
-    ref = top(buf, "{{ ref(", "ref"),
-    project_macro = top(buf, "order_statuses()", "order_statuses"),
-    target = top(buf, "target.name", "target"),
-    member_named_target = top(buf, "node.config.target", "target"),
-  }
-  buf = open("template.jinja", true)
-  vim.treesitter.get_parser(buf):parse()
-  got.template = { ref = top(buf, "{{ ref(", "ref"), target = top(buf, "{{ target", "target") }
-  eq(got, {
-    model = {
-      ref = "jinja:function.builtin",
-      project_macro = "jinja:function.call",
-      target = "jinja:variable.builtin",
-      member_named_target = "jinja:variable.member",
-    },
-    template = { ref = "jinja:function.call", target = "jinja:variable" },
-  }, "top capture")
-end)
+test(
+  "highlights dbt's functions and context variables as built-ins, and members and methods named like them as theirs",
+  function()
+    local buf = open("project/models/order_payments.sql", true)
+    eq({
+      ref = top(buf, "{{ ref(", "ref"),
+      project_macro = top(buf, "order_statuses()", "order_statuses"),
+      target = top(buf, "target.name", "target"),
+      member_named_target = top(buf, "node.config.target", "target"),
+      method_named_execute = top(buf, "adapter.execute", "execute"),
+    }, {
+      ref = "dbt:function.builtin",
+      project_macro = "dbt:function.call",
+      target = "dbt:variable.builtin",
+      member_named_target = "dbt:variable.member",
+      method_named_execute = "dbt:function.call",
+    }, "top capture")
+  end
+)
 
 test("gives SQL an inline if's first operand", function()
   local buf = open("project/models/completed_orders.sql", true)
@@ -307,8 +324,8 @@ end)
 
 test("highlights Jinja tags and comments", function()
   local buf = open("project/models/orders.sql", true)
-  has_capture(buf, "{{ config(", "{{", "jinja:keyword.directive")
-  has_capture(buf, "{#", "orders below", "jinja:comment")
+  has_capture(buf, "{{ config(", "{{", "dbt:keyword.directive")
+  has_capture(buf, "{#", "orders below", "dbt:comment")
 end)
 
 test("falls back to SQL's regex syntax with Jinja's tags", function()
@@ -318,12 +335,9 @@ test("falls back to SQL's regex syntax with Jinja's tags", function()
 end)
 
 test("folds Jinja blocks and SQL statements", function()
-  for text, rel in pairs({
-    ["select order_id, status"] = "project/models/orders.sql",
-    ["{% if target.name"] = "project/models/orders.sql",
-    ["{% raw %}"] = "template.jinja",
-  }) do
-    local fold = vim.treesitter.foldexpr(row_of(open(rel, true), text))
+  local buf = open("project/models/orders.sql", true)
+  for _, text in ipairs({ "select order_id, status", "{% if target.name" }) do
+    local fold = vim.treesitter.foldexpr(row_of(buf, text))
     assert(vim.startswith(fold, ">"), ("no fold starts at %q: %s"):format(text, fold))
   end
 end)
@@ -340,14 +354,9 @@ test("has its SQL folds as soon as a model opens", function()
   assert(folded, "no fold holds the CTE's select")
 end)
 
-test("indents dbt buffers by SQL's rules and leaves other Jinja to autoindent", function()
-  local indent = require("nvim-treesitter.indent")
+test("indents dbt buffers by SQL's rules", function()
   local buf = open("project/models/orders.sql", true)
-  eq(indent.get_indent(row_of(buf, "select order_id, status")), 4, "select inside the CTE")
-  buf = open("template.jinja", true)
-  for row = 2, vim.api.nvim_buf_line_count(buf) do
-    eq(indent.get_indent(row), -1, "template line " .. row)
-  end
+  eq(require("nvim-treesitter.indent").get_indent(row_of(buf, "select order_id, status")), 4, "select inside the CTE")
 end)
 
 ---A temporary repository whose dbt project, in `dbt/`, holds one model.
@@ -679,7 +688,7 @@ test("reports healthy, and checks the dbt language server only once it's enabled
       line = covered,
     },
     ["not enabled"] = { setup = config({ dbt1, "lsp" }), line = "The `dbt` language server isn't enabled" },
-    ["nothing set up"] = { setup = "", line = "OK `jinja` injections query loads" },
+    ["nothing set up"] = { setup = "", line = "OK `dbt` injections query loads" },
     ["other server"] = { setup = config({ other, "--stdio" }) .. enable, line = covered },
     ["turned off"] = { setup = "vim.g.loaded_dbt_ft = 1", line = "dbt-ft.nvim is turned off by `g:loaded_dbt_ft`" },
   }

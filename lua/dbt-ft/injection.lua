@@ -20,18 +20,18 @@ end
 ---@return boolean
 local function loop_separator(content, buf)
   local block = assert(content:parent())
-  if block:type() ~= "if_block" then
+  if block:type() ~= "if_statement" then
     return false
   end
-  local which = text(assert(block:named_child(0)), buf):match("^if%s+not%s+loop%.(%a+)%s*$")
+  local which = text(block:field("condition")[1], buf):match("^not%s+loop%.(%a+)$")
   return (which == "first" or which == "last") and not text(content, buf):find("%a")
 end
 
----@param node TSNode a `content` or an `expression`
+---@param node TSNode a `content`, or the expression of an `output`
 ---@param buf integer
 ---@return boolean
 function M.renders_sql(node, buf)
-  if node:type() == "expression" then
+  if node:type() ~= "content" then
     local name = callee(node, buf)
     return not (name and (renders_nothing[name] or vim.startswith(name, "exceptions.")))
   end
@@ -42,12 +42,10 @@ end
 ---@param buf integer
 ---@return Range4?
 local function expression_range(expression, buf)
-  local ternary = expression:named_child(1)
-  local inline_if = ternary ~= nil and ternary:type() == "ternary_expression"
+  local inline_if = expression:type() == "conditional_expression"
   if inline_if then
-    -- SQL can't parse an inline if, so its first operand, an expression
-    -- itself, stands in for it.
-    expression = assert(expression:named_child(0))
+    -- SQL can't parse an inline if, so its first operand stands in for it.
+    expression = expression:field("consequence")[1]
   end
   local name = callee(expression, buf)
   if name then
@@ -78,14 +76,14 @@ local function content_range(content, buf)
   end
 end
 
----@param node TSNode a `content` or an `expression`
+---@param node TSNode a `content`, or the expression of an `output`
 ---@param buf integer
 ---@return Range4? range the part of the node SQL gets, when that isn't all of it
 function M.range(node, buf)
-  if node:type() == "expression" then
-    return expression_range(node, buf)
+  if node:type() == "content" then
+    return content_range(node, buf)
   end
-  return content_range(node, buf)
+  return expression_range(node, buf)
 end
 
 return M
