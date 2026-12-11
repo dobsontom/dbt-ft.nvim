@@ -23,8 +23,7 @@ function M.ensure()
     return
   end
   if vim.list_contains(ts.get_installed("parsers"), "dbt") then
-    local installed = installed_revision()
-    if installed and installed ~= revision then
+    if installed_revision() ~= revision then
       -- Neovim never reloads a parser a session has loaded.
       vim.notify("dbt-ft.nvim: Updating the dbt parser. Restart Neovim once it's installed.", vim.log.levels.INFO)
     end
