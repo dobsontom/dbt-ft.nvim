@@ -280,7 +280,6 @@ end)
 
 test("injects SQL into dbt buffers, {{ }} expressions included", function()
   local buf = open("project/models/orders.sql", true)
-  assert(assert(vim.treesitter.get_parser(buf)):children().sql, "no SQL injection")
   has_capture(buf, "where order_id", "where", "sql:keyword")
   has_capture(buf, ">= {{ threshold", "threshold", "sql:variable.member")
 end)
@@ -325,13 +324,13 @@ test("highlights a name the model defines as its own, even when it's named like 
       "{% macro execute() %}",
       "{% set graph = load_graph() %}",
       "{% set flags, target = 1, 2 %}",
+      "{% set (a, dbt_version) = 1, 2 %}",
+      "{% set adapter %}x{% endset %}",
       "{% for this in steps %}{% endfor %}",
       "{% for k, invocation_id in items %}{% endfor %}",
       "{% for k, (p, thread_id) in items %}{% endfor %}",
-      "{% set (a, dbt_version) = 1, 2 %}",
-      "{% from 'helpers' import project_name as run_started_at %}",
-      "{% set adapter %}x{% endset %}",
       "{% with modules = 1 %}x{% endwith %}",
+      "{% from 'helpers' import project_name as run_started_at %}",
       "{% endmacro %}",
       "{% snapshot builtins %}x{% endsnapshot %}",
     }, "\n"),
@@ -341,27 +340,27 @@ test("highlights a name the model defines as its own, even when it's named like 
     macro = top(buf, "macro execute", "execute"),
     set = top(buf, "set graph", "graph"),
     set_tuple = top(buf, "set flags", "target"),
+    set_parenthesised_tuple = top(buf, "set (a", "dbt_version"),
+    set_block = top(buf, "set adapter", "adapter"),
     loop = top(buf, "for this", "this"),
     loop_tuple = top(buf, "for k", "invocation_id"),
     loop_nested_tuple = top(buf, "(p, thread_id)", "thread_id"),
-    set_parenthesised_tuple = top(buf, "set (a", "dbt_version"),
+    with = top(buf, "with modules", "modules"),
     import = top(buf, "import project_name", "project_name"),
     import_alias = top(buf, "as run_started_at", "run_started_at"),
-    set_block = top(buf, "set adapter", "adapter"),
-    with = top(buf, "with modules", "modules"),
     snapshot = top(buf, "snapshot builtins", "builtins"),
   }, {
     macro = "dbt:function",
     set = "dbt:variable",
     set_tuple = "dbt:variable",
+    set_parenthesised_tuple = "dbt:variable",
+    set_block = "dbt:variable",
     loop = "dbt:variable",
     loop_tuple = "dbt:variable",
     loop_nested_tuple = "dbt:variable",
-    set_parenthesised_tuple = "dbt:variable",
+    with = "dbt:variable",
     import = "dbt:variable",
     import_alias = "dbt:variable",
-    set_block = "dbt:variable",
-    with = "dbt:variable",
     snapshot = "dbt:label",
   }, "top capture")
 end)

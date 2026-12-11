@@ -136,6 +136,7 @@ Jinja tags included. Without it, SQL's regex indenting applies, as for `sql`
 buffers. dbt-ft.nvim doesn't set it. To do that: >lua
     vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
 <
+
                                                               *dbt-ft-context*
 Context ~
 With nvim-treesitter-context, the Jinja blocks around the cursor, such as
