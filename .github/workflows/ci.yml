@@ -54,7 +54,7 @@ jobs:
 
       - name: Format, lint, and test with prek
         if: matrix.nvim != 'nightly'
-        uses: j178/prek-action@v3.1.2
+        uses: j178/prek-action@v3.1.3
 
       - name: Run the tests
         if: matrix.nvim == 'nightly'
