@@ -14,12 +14,12 @@ repo = "builtin"
 id = "trailing-whitespace"
 priority = "whitespace"
 args = ["--markdown-linebreak-ext=md"]
-exclude = '^tests/fixtures/'
+exclude = "^tests/fixtures/"
 
 [[repos.hooks]]
 id = "end-of-file-fixer"
 priority = "eof"
-exclude = '^tests/fixtures/'
+exclude = "^tests/fixtures/"
 
 [[repos.hooks]]
 id = "check-added-large-files"
