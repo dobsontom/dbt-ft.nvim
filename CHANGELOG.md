@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.1](https://github.com/dobsontom/dbt-ft.nvim/compare/v2.1.0...v2.1.1) (2026-12-30)
+
+
+### Performance Improvements
+
+* **plugin:** don't load the language tree at startup ([9330bda](https://github.com/dobsontom/dbt-ft.nvim/commit/9330bda1e5152e2ef5afea4ff81e1c61d0fc64bb))
+
 ## [2.1.0](https://github.com/dobsontom/dbt-ft.nvim/compare/v2.0.0...v2.1.0) (2026-12-11)
 
 
