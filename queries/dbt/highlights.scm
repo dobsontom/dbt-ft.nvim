@@ -158,21 +158,13 @@
   (attribute
     object: (identifier) @variable.builtin)
   (binary_operator
-    left: (identifier) @variable.builtin)
-  (binary_operator
-    right: (identifier) @variable.builtin)
+    (identifier) @variable.builtin)
   (boolean_operator
-    left: (identifier) @variable.builtin)
-  (boolean_operator
-    right: (identifier) @variable.builtin)
+    (identifier) @variable.builtin)
   (comparison_operator
-    left: (identifier) @variable.builtin)
-  (comparison_operator
-    right: (identifier) @variable.builtin)
+    (identifier) @variable.builtin)
   (conditional_expression
-    condition: (identifier) @variable.builtin)
-  (conditional_expression
-    consequence: (identifier) @variable.builtin)
+    (identifier) @variable.builtin)
   (filter_expression
     value: (identifier) @variable.builtin)
   (for_statement

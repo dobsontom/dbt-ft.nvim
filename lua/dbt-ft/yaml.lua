@@ -40,7 +40,6 @@ function M.attach(client, buf)
   settings.yaml = settings.yaml or {}
   settings.yaml.schemas = settings.yaml.schemas or {}
   local schemas = settings.yaml.schemas
-  local added = false
   for schema, stems in pairs(files(root)) do
     local key = url:format(schema)
     local mapped = schemas[key]
@@ -49,16 +48,12 @@ function M.attach(client, buf)
       for _, ext in ipairs({ ".yaml", ".yml" }) do
         -- yaml-language-server strips a glob's leading `/` and puts `**/`
         -- before it, so only the project's full path keeps the schemas to it.
-        local path = vim.fs.joinpath(root, stem .. ext)
-        if not vim.list_contains(mapped, path) then
-          mapped[#mapped + 1] = path
-          added = true
-        end
+        mapped[#mapped + 1] = vim.fs.joinpath(root, stem .. ext)
       end
     end
-    schemas[key] = mapped
+    schemas[key] = vim.list.unique(mapped)
   end
-  if added then
+  if not vim.deep_equal(settings, client.settings) then
     client.settings = settings
     client:notify("workspace/didChangeConfiguration", { settings = settings })
   end

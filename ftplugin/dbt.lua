@@ -70,7 +70,7 @@ if root then
   vim.b.undo_ftplugin = (vim.b.undo_ftplugin or "") .. "\n setl pa< sua< inex<"
 end
 
-local parser = vim.treesitter.get_parser(0, nil, { error = false })
+local parser = vim.treesitter.get_parser()
 if parser then
   vim.treesitter.start()
   vim.b.undo_ftplugin = (vim.b.undo_ftplugin or "") .. "\n call v:lua.vim.treesitter.stop()"

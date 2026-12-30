@@ -67,14 +67,14 @@ function M.paths(root)
     if install and install ~= "" then
       packages = install
     end
-    local item = line:match("^%s*%-%s*(.-)%s*$")
+    local item = line:match("^%s*%-(.*)")
     if source_paths[key] then
       list = {}
       found[key] = list
       for each in value:gsub("^%[(.*)%]$", "%1"):gmatch("[^,]+") do
         list[#list + 1] = unquote(each)
       end
-    elseif list and item and not key then
+    elseif list and item then
       list[#list + 1] = unquote(item)
     elseif line:match("^%S") then
       list = nil
