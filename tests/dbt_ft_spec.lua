@@ -613,6 +613,20 @@ test("moves from {% for %} to {% endfor %}, past the {% else %} of an if inside"
   eq(vim.api.nvim_win_get_cursor(0)[1], row_of(buf, "{% endfor"), "% from {% for %}")
 end)
 
+test("moves between {% set x %} and {% endset %}, past a {% set x = 1 %} inside", function()
+  local buf = open("project/models/orders.sql")
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, {
+    "{% set statuses | indent(width=4) %}",
+    "{% set threshold = 1 %}",
+    "{% endset %}",
+  })
+  vim.api.nvim_win_set_cursor(0, pos(buf, "set statuses", "set"))
+  vim.cmd("normal %")
+  eq(vim.api.nvim_win_get_cursor(0)[1], 3, "% from {% set statuses %}")
+  vim.cmd("normal %")
+  eq(vim.api.nvim_win_get_cursor(0)[1], 1, "% from {% endset %}")
+end)
+
 test("gives text objects a Jinja block's body, and the whole block", function()
   local buf = open("project/macros/union_relations.sql")
   local query = assert(vim.treesitter.query.get("dbt", "textobjects"))

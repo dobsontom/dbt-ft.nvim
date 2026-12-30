@@ -181,6 +181,7 @@ Matching ~
 With |matchit|, |%| moves between the tags of a Jinja block:
 - `{% if %}`, `{% elif %}`, `{% else %}`, and `{% endif %}`.
 - `{% for %}` and `{% endfor %}`, past the loop's own `{% else %}`.
+- `{% set x %}` and `{% endset %}`.
 - Each of `autoescape`, `block`, `call`, `filter`, `macro`,
   `materialization`, `raw`, `snapshot`, `test`, and `with`, and its `end`
   tag.

@@ -54,6 +54,8 @@ local match_words = {
   -- No else: sharing it with if sends % from a {% for %} to the {% else %}
   -- of an if inside the loop.
   words("for", "endfor"),
+  -- Not an inline `{% set x = 1 %}`, which has no end tag.
+  words([[set\%(\_[^=|%]*=\)\@!]], "endset"),
   words([[\(autoescape\|block\|call\|filter\|macro\|raw\|with\|materialization\|snapshot\|test\)]], [[end\1]]),
 }
 -- SQL's words include a bare \<if\>, so Jinja's go first to win on `{% if %}`.
