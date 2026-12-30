@@ -1,11 +1,14 @@
-vim.treesitter.query.add_predicate("dbt-sql?", function(match, _, source, pred)
+-- Not `vim.treesitter.query`, which also loads the language tree at startup.
+local query = require("vim.treesitter.query")
+
+query.add_predicate("dbt-sql?", function(match, _, source, pred)
   if type(source) ~= "number" then
     return false
   end
   return require("dbt-ft.injection").renders_sql(match[pred[2]][1], source)
 end, { force = true })
 
-vim.treesitter.query.add_directive("dbt-sql-range!", function(match, _, source, pred, metadata)
+query.add_directive("dbt-sql-range!", function(match, _, source, pred, metadata)
   -- Only reached after dbt-sql?, which rejects any source but a buffer.
   ---@cast source integer
   local id = pred[2]
