@@ -31,12 +31,7 @@ vim.api.nvim_create_autocmd("FileType", {
   pattern = "sql",
   callback = function(args)
     -- Looked for here, not at load, as dbtpal may load after this file.
-    if vim.fn.exists("#dbtPal#BufRead") == 0 then
-      return
-    end
-    local dbt_ft = require("dbt-ft")
-    local path = dbt_ft.buf_path(args.buf)
-    if path and dbt_ft.detect(path) then
+    if vim.fn.exists("#dbtPal#BufRead") == 1 and vim.filetype.match({ buf = args.buf }) == "dbt" then
       vim.bo[args.buf].filetype = "dbt"
     end
   end,
