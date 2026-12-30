@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.2.0](https://github.com/dobsontom/dbt-ft.nvim/compare/v2.1.1...v2.2.0) (2026-12-30)
+
+
+### Features
+
+* load at startup under lazy.nvim, even when it lazy-loads by default ([2aeca11](https://github.com/dobsontom/dbt-ft.nvim/commit/2aeca115ab02aa6f173df3e02ff9fc81664bd88e))
+
+
+### Bug Fixes
+
+* **ftplugin:** move between {% set x %} and {% endset %} with % ([7a59605](https://github.com/dobsontom/dbt-ft.nvim/commit/7a59605d910aff0edd4a01afe7a67b646dcf41ee))
+* **plugin:** respect a user's own filetype rules while dbtpal is loaded ([d4b4749](https://github.com/dobsontom/dbt-ft.nvim/commit/d4b4749fd3720042e6fdd17c80ea44eb812f7589))
+
 ## [2.1.1](https://github.com/dobsontom/dbt-ft.nvim/compare/v2.1.0...v2.1.1) (2026-12-30)
 
 
